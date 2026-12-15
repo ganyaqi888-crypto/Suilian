@@ -4,7 +4,7 @@
 
 ## 当前基线
 
-- 随连 1.0.9 Beta，versionCode 10，包名 app.suilian.mobile。原生 Java、C/JNI 和 PowerShell 构建，无 Gradle。入口为 AndroidManifest.xml。
+- 随连 1.1.0 Beta，versionCode 12，包名 app.suilian.mobile。原生 Java、C/JNI 和 PowerShell 构建，无 Gradle。入口为 AndroidManifest.xml。
 - 原版本在一加 12、Android 16 上验证过家庭 Wi-Fi 识别、受信接入点无线调试恢复、固定主线和离线更新订阅。不同版本下的移动网络曾出现超时和切换出口，未证明长时间锁屏、重启和其他机型稳定。不要声称通过全机型测试。
 - 家庭自动化和跨线路切换相互独立。用户可以离家自动启动 VPN，同时固定单个节点。不要把个人网络名称、节点地址、订阅或密码变成默认值。
 
@@ -16,6 +16,7 @@
 | Watch.java、Boot.java | 前台监听、网络分类、延迟防抖、开机和升级恢复。区分家庭、外出与识别中 |
 | Config.java | 生成 Mihomo 运行配置。保留旧版 main/sub 回退，按稳定键保存固定选择，编号只作显示和运行时映射 |
 | Tunnel.java、runner.c | Android VpnService、TUN 文件描述符 3、内核子进程、Unix socket 查询和回收。排除本应用防止循环 |
+| Checkup.java、Probe.java | 手动体检、绑定移动网络、独立订阅内核、HTTPS 测速。测试不修改选线，不允许预检回落 WiFi |
 | Refresh.java | 运行时通过内核更新，离线时下载并用临时内核验证后替换缓存。解析流量与有效期 |
 | Pair.java、Send-Route.ps1 | 可选的本机加密传入。不要输出剪贴板、订阅链接、认证信息或传输内容 |
 | tests | Java 桩生成 YAML，Node 驱动真实 Windows 内核和本地模拟代理。手机脚本单独运行 |

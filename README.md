@@ -7,7 +7,7 @@
 出门，手机自动连上 VPN。回家，路由器接手。<br>
 坐到电脑前，已配对的手机也能自动连回来。
 
-**[⬇ 下载随连 1.0.9 Beta · 安卓安装包（约 20 MB）](https://github.com/ganyaqi888-crypto/Suilian/releases/download/v1.0.9-beta/Suilian-1.0.9-beta-arm64.apk)**
+**[⬇ 下载随连 1.1.0 Beta · 安卓安装包（约 20 MB）](https://github.com/ganyaqi888-crypto/Suilian/releases/download/v1.1.0-beta/Suilian-1.1.0-beta-arm64.apk)**
 
 Android 12 及以上 · ARM64 · 免费开源 · 无需注册随连账号
 
@@ -16,6 +16,15 @@ Android 12 及以上 · ARM64 · 免费开源 · 无需注册随连账号
 </div>
 
 ---
+
+## 出门前，先测一测
+
+**首页 → 一键体检 / 出门预检 → 选择线路**。已经连着家里的 WiFi，也能先看看手机流量能否连上常用的静态代理。选「出门预检」后，随连临时申请移动网络，先用流量直连百度，再通过选定代理查出口、访问测试网站。系统不给移动网络时会提示失败，不会拿 WiFi 的结果充数。预检不启动系统 VPN，无法验证真正离开 WiFi 后的整机切换。
+
+- **快速体检** 会用 ipify 查出口，并请求百度、Google 的 gstatic、GitHub、ChatGPT 和 YouTube。网站收到请求就能看到对应出口。2xx 和 3xx 记为可达，登录、地区权限和实际业务仍需另行确认。系统 DNS 仅测试百度域名解析。
+- **轻量 / 完整测速** 手动确认后通过 Cloudflare 测试，分别传输约 3 / 20 MiB，另计协议开销。显示单连接估算值，含请求往返。HTTPS 延迟取三次新连接的中位数，波动取相邻耗时差的绝对值均值。
+- **订阅批测** 先在线路页点「立即更新」。选择订阅后点第一项批量检测，四个并发请求按 Google 204 耗时排序。也可点单个节点查出口或测速。检测使用本地缓存，临时内核退出后清理，结果不会修改选线。订阅节点暂不支持强制使用移动数据。
+- **手机当前网络** 绕过随连自己的 VPN，仍可能经过路由器代理。测指定线路请选择对应项目。网络检测会消耗流量，随时可点「停止」。请勿公开含个人 IP 或节点名称的截图。
 
 ## 到家了，手机留在口袋里就好
 
@@ -65,7 +74,7 @@ Android 12 及以上 · ARM64 · 免费开源 · 无需注册随连账号
 
 ## 第一次用，先做这三步
 
-1. **安装。** 用安卓手机下载 [APK](https://github.com/ganyaqi888-crypto/Suilian/releases/download/v1.0.9-beta/Suilian-1.0.9-beta-arm64.apk)。在「诊断」里按提示授权位置和通知，在「首页」授权 VPN。
+1. **安装。** 用安卓手机下载 [APK](https://github.com/ganyaqi888-crypto/Suilian/releases/download/v1.1.0-beta/Suilian-1.1.0-beta-arm64.apk)。在「诊断」里按提示授权位置和通知，在「首页」授权 VPN。
 2. **告诉随连哪里是家。** 连上家里的 Wi-Fi，点「添加当前 WiFi」。再到「线路」添加自己的 SOCKS5、HTTP 代理或 Clash 格式的 HTTPS 订阅。随连内置 Mihomo，无需另外启动 Clash。
 3. **打开自动化。** 打开「离家自动连接」和「启用监听」。关掉 Wi-Fi 用流量打开网页，再连回家里，检查 VPN 是否自动启停。
 
@@ -85,8 +94,12 @@ Android 12 及以上 · ARM64 · 免费开源 · 无需注册随连账号
 
 ## 参与开发
 
-[开发交接](AGENTS.md) · [构建与测试](docs/构建与测试.md) · [原版 APK、对应源码与校验值](https://github.com/ganyaqi888-crypto/Suilian/releases/tag/v1.0.9-beta)
+[开发交接](AGENTS.md) · [构建与测试](docs/构建与测试.md) · [原版 APK、对应源码与校验值](https://github.com/ganyaqi888-crypto/Suilian/releases/tag/v1.1.0-beta)
 
 Windows 下准备 PowerShell 7、JDK 21、Android SDK 36、Build Tools 36.0.0 和 NDK 29.0.14206865，在仓库根目录运行 `./build.ps1`。自行构建的 APK 使用本机签名，不能直接覆盖其他签名的版本。
 
 随连采用 [GPL-3.0](LICENSE)。感谢 [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo/tree/af0c8cd6fe314e01cad8bb6bfbe3df717262a1a0) 提供代理内核。构建脚本会获取并校验 v1.19.35，分发时请保留对应源码和许可。
+
+## 静态代理入口优化
+
+固定 SOCKS5 线路使用域名时，随连会先请手机系统查询入口地址，最多等待 2.2 秒，再由内核尝试同一域名的多个地址。解析超时仍按原配置连接。固定线路不会因此切到备用订阅。VPN 图标只表示隧道已启动，判断能否上网请看实际网页和诊断记录。

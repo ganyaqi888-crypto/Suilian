@@ -42,7 +42,8 @@ class Config{
   if(n<0)throw new IllegalArgumentException();
   return "(?i)(?<![a-z])(?:"+patterns[n]+")(?![a-z])";
  }
- static String make(Context c,String dir){
+ static String make(Context c,String dir){return make(c,dir,null,Collections.emptyList());}
+ static String make(Context c,String dir,String host,List<String> ips){
   ArrayList<String> keys=keys(c);
   String pin=Watch.get(c,"pin");
   int num=keys.indexOf(pin)+1;
@@ -51,8 +52,11 @@ class Config{
   boolean regional=!area.isEmpty()&&pin.startsWith("sub");
   String test="https://www.gstatic.com/generate_204";
   String y="mode: rule\nlog-level: warning\nipv6: true\nallow-lan: false\nexternal-controller-unix: "+q(dir+"/api.sock")+"\n";
+  if(host!=null&&!ips.isEmpty()&&keys.contains(pin)&&!pin.startsWith("sub")&&!Watch.yes(c,protocol(pin))&&host.equals(parse(Watch.get(c,pin))[0])){
+   y+="tcp-concurrent: true\nhosts:\n  "+q(host)+": ["+String.join(", ",ips)+"]\n";
+  }
   y+="tun:\n  enable: true\n  stack: gvisor\n  file-descriptor: 3\n  auto-route: false\n  auto-detect-interface: false\n  mtu: 1400\n  dns-hijack: ['any:53','tcp://any:53']\n";
-  y+="dns:\n  enable: true\n  ipv6: false\n  enhanced-mode: fake-ip\n  nameserver: ['https://223.5.5.5/dns-query','https://1.1.1.1/dns-query']\n  proxy-server-nameserver: [223.5.5.5, 119.29.29.29]\n";
+  y+="dns:\n  use-hosts: true\n  enable: true\n  ipv6: false\n  enhanced-mode: fake-ip\n  nameserver: ['https://223.5.5.5/dns-query','https://1.1.1.1/dns-query']\n  proxy-server-nameserver: [223.5.5.5, 119.29.29.29]\n";
   y+="proxy-providers:\n";
   ArrayList<String> names=new ArrayList<>();
   for(String k:keys){

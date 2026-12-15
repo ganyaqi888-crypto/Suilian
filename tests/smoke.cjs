@@ -16,6 +16,8 @@ async function run(){
  exec('javac',['-encoding','UTF-8','-d','.','Context.java','JSONObject.java','Fixture.java','../Config.java'])
  exec('java',['app.suilian.mobile.Fixture',''+primary])
  fs.writeFileSync('reserve.yaml','proxies:\n  - {name: Standby, type: http, server: 127.0.0.1, port: '+reserve+'}\n')
+ exec(exe,['-d',process.cwd(),'-f',path.resolve('fixture10.yaml'),'-t'])
+ console.log('fixed relay syntax passed')
  for(let i=1;i<=9;i++){
  let y=fs.readFileSync('fixture'+i+'.yaml','utf8')
  assert(y.includes('file-descriptor: 3'))
@@ -23,7 +25,7 @@ async function run(){
  exec(exe,['-d',process.cwd(),'-f',path.resolve('raw.yaml'),'-t'])
  console.log('syntax passed '+i)
  if(i>=4){assert(y.includes('Route9'));y=y.replace(/(name: Static3[\s\S]*?port: )\d+/,(_,pre)=>pre+third)}
- y=y.replace('external-controller-unix: "./api.sock"','external-controller: 127.0.0.1:'+api).replace('tun:\n  enable: true','tun:\n  enable: false').replace('dns:\n  enable: true','dns:\n  enable: false').replace(/    type: http\n    url: "https:\/\/example.invalid\/sub"\n    path: .+/g, '    type: file\n    path: ./reserve.yaml').replaceAll('https://www.gstatic.com/generate_204','http://check.invalid/test').replaceAll('interval: 120','interval: 2').replaceAll('interval: 600','interval: 2')
+ y=y.replace('external-controller-unix: "./api.sock"','external-controller: 127.0.0.1:'+api).replace('tun:\n  enable: true','tun:\n  enable: false').replace('dns:\n  use-hosts: true\n  enable: true','dns:\n  enable: false').replace(/    type: http\n    url: "https:\/\/example.invalid\/sub"\n    path: .+/g, '    type: file\n    path: ./reserve.yaml').replaceAll('https://www.gstatic.com/generate_204','http://check.invalid/test').replaceAll('interval: 120','interval: 2').replaceAll('interval: 600','interval: 2')
  fs.writeFileSync('test'+i+'.yaml','port: '+port+'\n'+y)
  }
  for(const i of [4,5,6,7,8,9]){
@@ -43,6 +45,11 @@ async function run(){
  if(i===4){await check('Static1');fail=true;await check('[2] Standby');down=true;await check('Static3');fail=false;await check('Static1')}
  else if(i>=8){down=false;await sleep(1200);await check(i===9?'[2] 香港 2':'[2] HK01')}
  else {fail=true;down=false;await check(i===5?'Static1':i===6?'[2] Standby':'REJECT');if(i===5){await sleep(2700);await check('Static1')}}
+ if(i===9){
+  const url='http://127.0.0.1:'+api+'/providers/proxies/Route2/'+encodeURIComponent('[2] 香港 2')+'/healthcheck?timeout=5000&url='+encodeURIComponent('http://check.invalid/test')
+  const health=await fetch(url).then(r=>r.json())
+  assert(health.delay>0,'provider delay failed')
+ }
  const stopped=new Promise(r=>child.once('exit',r));child.kill();await stopped;child=null;
  }
 }

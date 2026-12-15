@@ -19,13 +19,36 @@ public class Tunnel extends VpnService{
  volatile int pid;
  File config;
  Handler h=new Handler(Looper.getMainLooper());
+ boolean pending;
  public int onStartCommand(Intent i,int flags,int id){
-  active=this;if(pid>0)return START_NOT_STICKY;
+  active=this;if(pending||pid>0)return START_NOT_STICKY;
   startForeground(12,Watch.notification(this,"VPN","正在建立隧道"));
+  pending=true;
+  String key=Watch.get(this,"pin");
+  String value=Watch.get(this,key);
+  if(!key.isEmpty()&&!key.startsWith("sub")&&!Watch.yes(this,Config.protocol(key))&&Config.valid(value)&&!Config.parse(value)[0].matches("[0-9.]+")){
+   String host=Config.parse(value)[0];
+   h.postDelayed(()->launch(null,java.util.Collections.emptyList()),2200);
+   new Thread(()->{
+    java.util.List<String> ips=new java.util.ArrayList<>();
+    try{
+     Network n=getSystemService(ConnectivityManager.class).getActiveNetwork();
+     if(n!=null)for(java.net.InetAddress a:n.getAllByName(host))
+      if(a instanceof java.net.Inet4Address)ips.add(a.getHostAddress());
+    }catch(Exception ignored){}
+    h.post(()->launch(host,ips));
+   }).start();
+  }else launch(null,java.util.Collections.emptyList());
+  return START_NOT_STICKY;
+ }
+ void launch(String host,java.util.List<String> ips){
+  if(active!=this||!pending)return;
+  pending=false;
+  if(host!=null||!ips.isEmpty())Watch.log(this,"系统解析 · "+ips.size()+" 个入口");
   try{
    File dir=getFilesDir();
    config=new File(dir,"config.yaml");
-   Files.write(config.toPath(),Config.make(this,dir.toString()).getBytes(StandardCharsets.UTF_8));
+   Files.write(config.toPath(),Config.make(this,dir.toString(),host,ips).getBytes(StandardCharsets.UTF_8));
    new File(dir,"api.sock").delete();
    Builder b=new Builder().setSession("随连").setMtu(1400).addAddress("172.19.0.1",30).addAddress("fdfe:dcba:9876::1",126).addDnsServer("172.19.0.2").addRoute("0.0.0.0",0).addRoute("::",0).addDisallowedApplication(getPackageName()).setMetered(false);
    ParcelFileDescriptor[] pipes=ParcelFileDescriptor.createPipe();
@@ -37,15 +60,15 @@ public class Tunnel extends VpnService{
    final int child=pid;
    new Thread(()->{
     try(BufferedReader rd=new BufferedReader(new InputStreamReader(new ParcelFileDescriptor.AutoCloseInputStream(pipes[0])))){
-     String raw;int printed=0;
+     String raw;java.util.HashSet<String> printed=new java.util.HashSet<>();
      while((raw=rd.readLine())!=null){
       if(raw.toLowerCase().contains("error")&&raw.toLowerCase().contains("tun")&&raw.toLowerCase().contains("start")){h.post(()->halt(this));}
-      if(printed>=5||!(raw.contains("level=error")||raw.contains("level=warning")&&raw.contains("dial")))continue;
+      if(printed.size()>=10||!(raw.contains("level=error")||raw.contains("level=warning")&&raw.contains("dial")))continue;
       StringBuilder tags=new StringBuilder();
-      for(String k:new String[]{"reset by peer","unreachable","no such host","i/o timeout","handshake","rejected","authentication","resolve","unknown escape character","control characters","mapping values","cannot start","invalid leading","unexpected end","fatal","error","permission denied","invalid","Parse config","yaml","unmarshal","provider","directory","no such file","timeout","initialize","unsupported","address","controller","tun","socket","bind","interface","route","dns","rule","proxy","SOCKS","executable","linker","library","cannot","not found","permission","database","geoip","panic","protocol","network","udp","config","bad file descriptor","failed","already","not permitted","locked","refused","EOF","parse","IPCIDR","empty","path","outside","port","encoding","character","api","cache","start","Android","unable","lookup","missing","key","not exist","not support","duplicate","type","geo","operation","connection","load","limit","process","file","expected","not allowed","go runtime","package","system"}){
+      for(String k:new String[]{"deadline exceeded","timed out","no acceptable","bad credentials","socks5","login","reset by peer","unreachable","no such host","i/o timeout","handshake","rejected","authentication","resolve","unknown escape character","control characters","mapping values","cannot start","invalid leading","unexpected end","fatal","error","permission denied","invalid","Parse config","yaml","unmarshal","provider","directory","no such file","timeout","initialize","unsupported","address","controller","tun","socket","bind","interface","route","dns","rule","proxy","SOCKS","executable","linker","library","cannot","not found","permission","database","geoip","panic","protocol","network","udp","config","bad file descriptor","failed","already","not permitted","locked","refused","EOF","parse","IPCIDR","empty","path","outside","port","encoding","character","api","cache","start","Android","unable","lookup","missing","key","not exist","not support","duplicate","type","geo","operation","connection","load","limit","process","file","expected","not allowed","go runtime","package","system"}){
        if(raw.toLowerCase(java.util.Locale.ROOT).contains(k.toLowerCase(java.util.Locale.ROOT)))tags.append(k).append(" ");
       }
-      if(tags.length()>0){Watch.log(this,"内核诊断 · "+tags);printed++;}
+      if(tags.length()>0&&printed.add(tags.toString()))Watch.log(this,"内核诊断 · "+tags);
      }
     }catch(Exception ignored){}
    }).start();
@@ -59,7 +82,7 @@ public class Tunnel extends VpnService{
     for(int j=0;j<40&&pid==child;j++){
      try{Thread.sleep(600);String s=inspect(this);if(pid!=child)return;
       if(j<4)continue;
-      live=true;line=s;new Thread(()->report(child,false)).start();Watch.log(this,"内核已就绪 · "+s);
+      live=true;line=s;new Thread(()->report(child,false)).start();Watch.log(this,"内核运行中，待测 · "+s);
       startForeground(12,Watch.notification(this,"VPN",s));
       for(int wait:new int[]{5500,10000,15000,25000}){
        Thread.sleep(wait); if(pid!=child)return;
@@ -73,7 +96,6 @@ public class Tunnel extends VpnService{
     if(pid==child){Watch.log(this,"内核未就绪，已断开");h.post(()->stopSelf());}
    }).start();
   }catch(Exception e){Watch.log(this,"启动失败 · "+e.getClass().getSimpleName());stopSelf();}
-  return START_NOT_STICKY;
  }
  static JSONObject api(String path)throws Exception{
   return request(active.getFilesDir(),"GET",path);
@@ -81,7 +103,7 @@ public class Tunnel extends VpnService{
  static JSONObject request(File dir,String method,String path)throws Exception{
   try(LocalSocket sock=new LocalSocket()){
    sock.connect(new LocalSocketAddress(dir+"/api.sock",LocalSocketAddress.Namespace.FILESYSTEM));
-   sock.setSoTimeout(method.equals("PUT")?24000:path.contains("delay?")?6500:2500);
+   sock.setSoTimeout(method.equals("PUT")?24000:(path.contains("delay?")||path.contains("healthcheck?"))?6500:2500);
    sock.getOutputStream().write((method+" "+path+" HTTP/1.0\r\nHost: localhost\r\nConnection: close\r\n\r\n").getBytes("US-ASCII"));
    BufferedReader r=new BufferedReader(new InputStreamReader(sock.getInputStream(),StandardCharsets.UTF_8));
    String status=r.readLine();if(status==null||!status.startsWith("HTTP/1.0 2")&&!status.startsWith("HTTP/1.1 2"))throw new IOException();if(method.equals("PUT"))return new JSONObject();
@@ -120,14 +142,17 @@ public class Tunnel extends VpnService{
     }
     if(pid!=child)return;
     if(!pin.isEmpty()&&key.startsWith("sub"))continue;
-    if(!pin.isEmpty()&&done>0&&ok==0)Watch.log(this,"固定线路检测失败，未切换");
+    if(!pin.isEmpty()&&done>0&&ok==0){
+     Watch.log(this,"固定线路检测失败，未切换");
+     startForeground(12,Watch.notification(this,"VPN","固定线路检测失败，未切换"));
+    }
     Watch.log(this,"线路 "+(i+1)+" · 可用 "+ok+" / 已测 "+done+" / 共 "+list.length());
     if(i==0&&retry&&!keys.get(i).startsWith("sub")&&ok==0){
      new Thread(()->{
       try{if(pid!=child)return;
-       int d=api("/proxies/Static1/delay?timeout=5000&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204").optInt("delay");
+       int d=api("/providers/proxies/Route1/Static1/healthcheck?timeout=5000&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204").optInt("delay");
        if(pid==child)Watch.log(this,"主线重试 · "+(d>0?d+" ms":"未通过"));
-      }catch(Exception ignored){}
+      }catch(Exception ignored){if(pid==child)Watch.log(this,"主线网页重试失败");}
      }).start();
     }
    }

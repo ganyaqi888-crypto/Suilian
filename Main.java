@@ -13,6 +13,8 @@ import java.io.*;
 import static app.suilian.mobile.Watch.*;
 public class Main extends Activity{
  int navy=0xff10354a,teal=0xff007b70,mute=0xff567081,bg=0xfff1f6f7,white=-1;
+ Checkup checkup;
+ public void onDestroy(){if(checkup!=null)checkup.cancel();super.onDestroy();}
  int tab;
  LinearLayout page;
  TextView status,detail;
@@ -174,6 +176,7 @@ public class Main extends Activity{
    LinearLayout row=box(head,true,navy,0);
    btn(row,"连接",true,()->{if(VpnService.prepare(this)!=null)consent();else vpn(this,true);});
    btn(row,"断开",false,()->vpn(this,false));
+   btn(card("网络检测","查出口 IP、测网速，或保持 WiFi 做移动数据预检。"),"一键体检 / 出门预检",true,()->Checkup.menu(this));
    LinearLayout a=card("家庭网络  ·  "+set(this,"homes").size()+" 个","回家停用随连 VPN，离开后按线路设置连接。\n首次使用请依次授权、添加家庭网络和线路。");
    btn(a,"添加当前 WiFi",false,()->home(n.ss));
    btn(a,"管理自动化",true,()->{tab=2;draw();});
@@ -212,6 +215,7 @@ public class Main extends Activity{
      boolean manual=yes(this,"manual_"+k);
      btn(up,manual?"自动更新 · 关":"自动更新 · 开",false,()->{save("manual_"+k,!manual);draw();toast((manual?"运行时每 24 小时更新":"仅手动更新")+"，下次连接生效");});
     }
+    btn(a,sub?"批量检测 / 单节点测速":"测试线路 / 测速",false,()->Checkup.choose(this,k));
     btn(a,sub?"选择并固定节点":k.equals(pin)?"已固定":"固定这条线路",!k.equals(pin),()->pick(k));
     LinearLayout row=box(a,true,white,0);
     if(i>1)btn(row,"上移",false,()->move(k,-1));
@@ -237,7 +241,7 @@ public class Main extends Activity{
    btn(d,"申请定位和通知",false,()->requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION","android.permission.ACCESS_COARSE_LOCATION","android.permission.POST_NOTIFICATIONS"},5));
    btn(d,"打开系统设置",false,this::settings);btn(d,"授权 VPN",false,this::consent);
    card("最近活动",get(this,"log").isEmpty()?"暂无记录":get(this,"log"));
-   card("随连  1.0.9   ·   ARM64","Mihomo  v1.19.35  ·  GPL-3.0\ngithub.com/MetaCubeX/mihomo\n配置保存在本机应用私有目录。");
+   card("随连  1.1.0   ·   ARM64","Mihomo  v1.19.35  ·  GPL-3.0\ngithub.com/MetaCubeX/mihomo\n配置保存在本机应用私有目录。");
   }
   setContentView(root);
  }
