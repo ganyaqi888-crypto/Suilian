@@ -1,0 +1,21 @@
+package app.suilian.mobile;
+import java.nio.file.*;
+class Watch {
+ static String get(android.content.Context c,String k){return k.equals("area")?area:k.equals("pin")?pin:k.equals("pinnedNode")?node:k.equals("order")?order:k.startsWith("main")?main:k.startsWith("sub")?sub:"";}
+ static boolean yes(android.content.Context c,String k){return !k.startsWith("manual_")&&(!k.equals("fast")||fast);}
+ static boolean fast;static String area="";static String pin="",node="";static String order="";
+ static String main="",sub="";
+}
+public class Fixture{
+ public static void main(String[] args)throws Exception{
+  if(!Config.valid("127.0.0.1:8099:user:pw")||!Config.valid("socks5://user:pw@127.0.0.1:80")||Config.valid("localhost:999999")) throw new AssertionError();
+  for(int i=1;i<=9;i++){
+   Watch.main=(i&1)==0?"":"127.0.0.1:"+args[0];
+   Watch.sub=(i&2)==0?"":"https://example.invalid/sub";
+   if(i>=4){Watch.main="127.0.0.1:"+args[0];Watch.sub="https://example.invalid/sub";Watch.order="main,sub,main3,sub4,main5,main6,main7,main8,main9";}
+   if(i>=5){Watch.pin=i==5?"main":"sub";Watch.node=i==6?"Standby":"missing.*";}
+   if(i>=8){Watch.area="香港";Watch.fast=i==9;}
+   Files.write(Paths.get("fixture"+i+".yaml"),Config.make(null,".").getBytes("UTF-8"));
+  }
+ }
+}
