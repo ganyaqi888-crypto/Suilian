@@ -13,6 +13,11 @@ import java.io.*;
 import static app.suilian.mobile.Watch.*;
 public class Main extends Activity{
  int navy=0xff10354a,teal=0xff007b70,mute=0xff567081,bg=0xfff1f6f7,white=-1;
+ final Imports imports=new Imports(this);
+ public void onRequestPermissionsResult(int req,String[] perms,int[] grants){
+  super.onRequestPermissionsResult(req,perms,grants);
+  if(req==81){if(grants.length>0&&grants[0]==0)imports.camera();else toast("相机未授权，可从相册识别");}
+ }
  Checkup checkup;
  public void onDestroy(){if(checkup!=null)checkup.cancel();super.onDestroy();}
  int tab;
@@ -42,7 +47,7 @@ public class Main extends Activity{
   Intent i=VpnService.prepare(this);
   if(i==null){toast("VPN 已授权");return;}startActivityForResult(i,7);
  }
- public void onActivityResult(int req,int result,Intent i){super.onActivityResult(req,result,i);if(result==RESULT_OK){toast("VPN 已授权");draw();}}
+ public void onActivityResult(int req,int result,Intent i){super.onActivityResult(req,result,i);if(req>=81&&req<=86){if(result==RESULT_OK)imports.result(req,i);return;}if(result==RESULT_OK){toast("VPN 已授权");draw();}}
  void settings(){startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}
  void home(String name){
   if(name.isEmpty()){toast("请先连接 WiFi 并允许精确位置");return;}
@@ -122,7 +127,7 @@ public class Main extends Activity{
   }
   ArrayList<String> keys=Config.keys(this);
   if(val.isEmpty())keys.remove(k);else if(!keys.contains(k))keys.add(k);
-  p(this).edit().remove("quota_"+k).remove("updated_"+k).remove("nodes_"+k).putString(k,val).putBoolean(Config.protocol(k),http).putString("order",String.join(",",keys)).apply();draw();toast(val.isEmpty()?"已移除":"已保存到本机");if(k.startsWith("sub")&&!val.isEmpty())refresh(k);
+  p(this).edit().remove("label_"+k).remove("quota_"+k).remove("updated_"+k).remove("nodes_"+k).putString(k,val).putBoolean(Config.protocol(k),http).putString("order",String.join(",",keys)).apply();draw();toast(val.isEmpty()?"已移除":"已保存到本机");if(k.startsWith("sub")&&!val.isEmpty())refresh(k);
  }
  void input(String k){
   boolean sub=k.startsWith("sub"),wifi=k.equals("wifi");
@@ -184,6 +189,8 @@ public class Main extends Activity{
    btn(b,"管理线路",false,()->{tab=1;draw();});
    btn(card("VPN 授权",VpnService.prepare(this)==null?"已授权":"会取代本机其他 VPN 应用的授权"),"检查并授权",false,this::consent);
   }else if(tab==1){
+   btn(card("智能导入","完整中转代理、订阅、二维码、文件与换机备份"),"＋  粘贴或扫码导入",true,imports::menu);
+   Routing.panel(this);
    ArrayList<String> keys=Config.keys(this);
    String pin=get(this,"pin");
    LinearLayout policy=card(mode(),!get(this,"area").isEmpty()?"只在所选范围内自动选节点，不切换到其他线路。":pin.isEmpty()?"故障时按顺序换线。订阅按原顺序选可用节点。":"只用指定节点。断线不换节点，离家自动连接规则不受影响。");
@@ -203,8 +210,10 @@ public class Main extends Activity{
    for(String k:keys){
     int i=keys.indexOf(k)+1;
     boolean sub=k.startsWith("sub");String v=get(this,k);
-    LinearLayout a=card("线路 "+i+(sub?"   订阅":"   静态代理"),sub?Uri.parse(v).getHost():(yes(this,Config.protocol(k))?"HTTP":"SOCKS5")+"  ·  "+Config.parse(v)[0]+":"+Config.parse(v)[1]);
-    if(sub){
+    boolean local=k.startsWith("subfile");
+    LinearLayout a=card("线路 "+i+(local?"   本地节点":sub?"   订阅":"   静态代理"),local?"本地导入 · 不联网更新":sub?Uri.parse(v).getHost():(yes(this,Config.protocol(k))?"HTTP":"SOCKS5")+"  ·  "+Config.parse(v)[0]+":"+Config.parse(v)[1]);
+    if(local)btn(a,"限定地区 / 速度优先",false,()->region(k));
+    if(sub&&!local){
      long updated=p(this).getLong("updated_"+k,0);
      String q=get(this,"quota_"+k);
      txt(a,q.isEmpty()?"点立即更新获取流量和有效期":q,15,teal,true);
@@ -215,12 +224,16 @@ public class Main extends Activity{
      boolean manual=yes(this,"manual_"+k);
      btn(up,manual?"自动更新 · 关":"自动更新 · 开",false,()->{save("manual_"+k,!manual);draw();toast((manual?"运行时每 24 小时更新":"仅手动更新")+"，下次连接生效");});
     }
+    if(!sub){
+     if(!get(this,"label_"+k).isEmpty())txt(a,get(this,"label_"+k),16,teal,true);
+     btn(a,"查出口地区并命名",false,()->Checkup.identify(this,k));
+    }
     btn(a,sub?"批量检测 / 单节点测速":"测试线路 / 测速",false,()->Checkup.choose(this,k));
     btn(a,sub?"选择并固定节点":k.equals(pin)?"已固定":"固定这条线路",!k.equals(pin),()->pick(k));
     LinearLayout row=box(a,true,white,0);
     if(i>1)btn(row,"上移",false,()->move(k,-1));
     if(i<keys.size())btn(row,"下移",false,()->move(k,1));
-    btn(row,"替换",false,()->input(k));
+    if(!local)btn(row,"替换",false,()->input(k));
     btn(row,"移除",false,()->confirm("移除线路 "+i+"？","只删除手机里的配置。",()->saveLine(k,"",false)));
    }
    btn(l,"电脑加密传入",false,()->{try{Pair.open();toast("已就绪，等待本次传入");}catch(Exception e){toast("生成密钥失败");}});
@@ -241,7 +254,7 @@ public class Main extends Activity{
    btn(d,"申请定位和通知",false,()->requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION","android.permission.ACCESS_COARSE_LOCATION","android.permission.POST_NOTIFICATIONS"},5));
    btn(d,"打开系统设置",false,this::settings);btn(d,"授权 VPN",false,this::consent);
    card("最近活动",get(this,"log").isEmpty()?"暂无记录":get(this,"log"));
-   card("随连  1.1.0   ·   ARM64","Mihomo  v1.19.35  ·  GPL-3.0\ngithub.com/MetaCubeX/mihomo\n配置保存在本机应用私有目录。");
+   card("随连  1.2.0   ·   ARM64","ZXing 3.5.3 · Apache 2.0\nMihomo  v1.19.35  ·  GPL-3.0\ngithub.com/MetaCubeX/mihomo\n配置保存在本机应用私有目录。");
   }
   setContentView(root);
  }

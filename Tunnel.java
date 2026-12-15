@@ -51,6 +51,9 @@ public class Tunnel extends VpnService{
    Files.write(config.toPath(),Config.make(this,dir.toString(),host,ips).getBytes(StandardCharsets.UTF_8));
    new File(dir,"api.sock").delete();
    Builder b=new Builder().setSession("随连").setMtu(1400).addAddress("172.19.0.1",30).addAddress("fdfe:dcba:9876::1",126).addDnsServer("172.19.0.2").addRoute("0.0.0.0",0).addRoute("::",0).addDisallowedApplication(getPackageName()).setMetered(false);
+   for(String pkg:Watch.set(this,"bypassApps")){
+    try{b.addDisallowedApplication(pkg);}catch(android.content.pm.PackageManager.NameNotFoundException missing){}
+   }
    ParcelFileDescriptor[] pipes=ParcelFileDescriptor.createPipe();
    try(ParcelFileDescriptor out=pipes[1];ParcelFileDescriptor tun=b.establish()){
     if(tun==null)throw new IOException();

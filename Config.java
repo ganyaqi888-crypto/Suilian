@@ -7,7 +7,7 @@ class Config{
  static String q(String s){return JSONObject.quote(s).replace("\\/","/");}
  static String[] parse(String s){
   s=s.trim();
-  if(s.contains("@")){
+  if(s.contains("@")&&!s.matches("(?i)^(?:(?:socks5|http)://)?[a-zA-Z0-9.-]+:[0-9]+:[^:]+:.*")){
    URI u=URI.create(s.contains("://")?s:"socks5://"+s);
    String[] a=u.getUserInfo()==null?new String[]{"",""}:u.getUserInfo().split(":",2);
    return new String[]{u.getHost(),""+u.getPort(),a[0],a.length==2?a[1]:""};
@@ -66,7 +66,8 @@ class Config{
    boolean sub=k.startsWith("sub");
    y+="  "+name+":\n";
    if(sub){
-    y+="    type: http\n    url: "+q(v)+"\n    path: ./"+cache(k)+"\n    interval: "+(Watch.yes(c,"manual_"+k)?0:86400)+"\n    header:\n      User-Agent: ['clash.meta']\n    override:\n      additional-prefix: '["+i+"] '\n";
+    if(k.startsWith("subfile"))y+="    type: file\n    path: ./"+cache(k)+"\n    override:\n      additional-prefix: '["+i+"] '\n";
+    else y+="    type: http\n    url: "+q(v)+"\n    path: ./"+cache(k)+"\n    interval: "+(Watch.yes(c,"manual_"+k)?0:86400)+"\n    header:\n      User-Agent: ['clash.meta']\n    override:\n      additional-prefix: '["+i+"] '\n";
    }else{
     String[] a=parse(v);
     y+="    type: inline\n    payload:\n      - name: Static"+i+"\n        type: "+(Watch.yes(c,protocol(k))?"http":"socks5")+"\n        ip-version: ipv4-prefer\n        server: "+q(a[0])+"\n        port: "+Integer.parseInt(a[1])+"\n";
@@ -82,7 +83,20 @@ class Config{
    y+="proxy-groups:\n  - name: Auto\n    type: select\n    empty-fallback: REJECT\n    use: [Route"+num+"]\n";
    if(pin.startsWith("sub"))y+="    filter: "+q(exact("["+num+"] "+Watch.get(c,"pinnedNode")))+"\n";
   }else y+="proxy-groups:\n  - name: Auto\n    type: fallback\n    empty-fallback: REJECT\n    interval: 120\n    url: "+test+"\n    timeout: 5000\n    lazy: false\n    use: ["+String.join(", ",names)+"]\n";
-  y+="rules:\n  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve\n  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve\n  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve\n  - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT\n  - MATCH,Auto\n";
+  boolean smart="smart".equals(Watch.get(c,"routing"));
+  if(smart){
+   y+="rule-providers:\n";
+   for(String kind:new String[]{"geosite","geoip"})y+="  "+kind+"CN:\n    type: http\n    behavior: "+(kind.equals("geoip")?"ipcidr":"domain")+"\n    format: mrs\n    path: ./rules/"+kind+".mrs\n    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/"+kind+"/cn.mrs\n    interval: 86400\n    proxy: Auto\n";
+  }
+  y+="rules:\n  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve\n  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve\n  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve\n  - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT\n";
+  if(smart){
+   for(String target:new String[]{"Auto","DIRECT"})
+    for(String d:Watch.get(c,"domains_"+target).split("\\s+"))
+     if(d.matches("[a-zA-Z0-9.-]+"))y+="  - DOMAIN-SUFFIX,"+d+","+target+"\n";
+   for(String d:new String[]{"openai.com","chatgpt.com","anthropic.com","claude.ai","github.com","githubusercontent.com","google.com","youtube.com","gstatic.com"})y+="  - DOMAIN-SUFFIX,"+d+",Auto\n";
+   y+="  - RULE-SET,geositeCN,DIRECT\n  - RULE-SET,geoipCN,DIRECT,no-resolve\n";
+  }
+  y+="  - MATCH,Auto\n";
   return y;
  }
 }

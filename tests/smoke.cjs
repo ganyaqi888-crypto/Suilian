@@ -18,6 +18,14 @@ async function run(){
  fs.writeFileSync('reserve.yaml','proxies:\n  - {name: Standby, type: http, server: 127.0.0.1, port: '+reserve+'}\n')
  exec(exe,['-d',process.cwd(),'-f',path.resolve('fixture10.yaml'),'-t'])
  console.log('fixed relay syntax passed')
+ fs.mkdirSync('providers',{recursive:true})
+ fs.writeFileSync('providers/subfile123.yaml','trojan://sample@relay.invalid:443#Sample')
+ for(const id of [11,12]){
+  const y=fs.readFileSync('fixture'+id+'.yaml','utf8').replaceAll('https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/', 'http://127.0.0.1:1/')
+  fs.writeFileSync('smart.yaml',y)
+  exec(exe,['-d',process.cwd(),'-f',path.resolve('smart.yaml'),'-t'])
+ }
+ console.log('smart and local provider syntax passed')
  for(let i=1;i<=9;i++){
  let y=fs.readFileSync('fixture'+i+'.yaml','utf8')
  assert(y.includes('file-descriptor: 3'))

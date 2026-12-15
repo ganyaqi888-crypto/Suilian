@@ -80,10 +80,10 @@ class Probe {
      check();if(chunk&&left==0){left=Long.parseLong(line(in).split(";")[0].trim(),16);if(left==0)break;}
      if(left<=0)break;
      int n=in.read(buf,0,(int)Math.min(Math.min(left,limit-bytes),buf.length));if(n<0)break;
-     if(limit<=256)small.write(buf,0,n);
+     if(limit<=8192)small.write(buf,0,n);
      left-=n;bytes+=n;if(chunk&&left==0)line(in);
     }
-    elapsed=System.nanoTime()-(limit>256?bodyStart:start);return small.toString("US-ASCII").trim();
+    elapsed=System.nanoTime()-(limit>256?bodyStart:start);return small.toString("UTF-8").trim();
    }
   }finally{current=null;}
  }

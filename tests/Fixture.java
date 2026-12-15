@@ -1,9 +1,9 @@
 package app.suilian.mobile;
 import java.nio.file.*;
 class Watch {
- static String get(android.content.Context c,String k){return k.equals("area")?area:k.equals("pin")?pin:k.equals("pinnedNode")?node:k.equals("order")?order:k.startsWith("main")?main:k.startsWith("sub")?sub:"";}
+ static String get(android.content.Context c,String k){return k.equals("routing")?routing:k.equals("domains_Auto")?"always.invalid":k.equals("domains_DIRECT")?"local.invalid":k.equals("area")?area:k.equals("pin")?pin:k.equals("pinnedNode")?node:k.equals("order")?order:k.startsWith("main")?main:k.startsWith("sub")?sub:"";}
  static boolean yes(android.content.Context c,String k){return !(socks&&k.equals("http"))&&!k.startsWith("manual_")&&(!k.equals("fast")||fast);}
- static boolean fast,socks;static String area="";static String pin="",node="";static String order="";
+ static String routing="";static boolean fast,socks;static String area="";static String pin="",node="";static String order="";
  static String main="",sub="";
 }
 public class Fixture{
@@ -14,6 +14,15 @@ public class Fixture{
   String resolved=Config.make(null,".","relay.invalid",ips);
   if(!resolved.contains("tcp-concurrent: true")||!resolved.contains("192.0.2.1, 192.0.2.2")||Config.make(null,".","other.invalid",ips).contains("tcp-concurrent: true"))throw new AssertionError();
   Files.write(Paths.get("fixture10.yaml"),resolved.getBytes("UTF-8"));
+  Watch.routing="smart";
+  String smart=Config.make(null,".");
+  if(!smart.contains("RULE-SET,geositeCN,DIRECT")||smart.indexOf("always.invalid,Auto")<0||smart.indexOf("local.invalid,DIRECT")>smart.indexOf("RULE-SET,geositeCN,DIRECT")||!smart.endsWith("  - MATCH,Auto\n")||resolved.contains("rule-providers:"))throw new AssertionError();
+  Files.write(Paths.get("fixture11.yaml"),smart.getBytes("UTF-8"));
+  Watch.order="subfile123";Watch.pin="subfile123";Watch.sub="local:x";Watch.node="Sample";
+  String local=Config.make(null,".");
+  if(!local.contains("type: file")||local.contains("local:x"))throw new AssertionError();
+  Files.write(Paths.get("fixture12.yaml"),local.getBytes("UTF-8"));
+  Watch.order="";Watch.node="";Watch.routing="";
   Watch.socks=false;Watch.pin="";
   for(int i=1;i<=9;i++){
    Watch.main=(i&1)==0?"":"127.0.0.1:"+args[0];

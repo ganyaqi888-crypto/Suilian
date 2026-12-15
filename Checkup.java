@@ -56,12 +56,15 @@ class Checkup {
    else go.run();
   }).setNegativeButton("取消",null).show();
  }
+ static void identify(Main a,String k){
+  a.confirm("查询并命名这条线路？","通过这条代理请求 IPinfo。对方可见出口 IP，查询结果仅作参考。不会发送订阅链接或密码。",()->new Checkup(a,k,"",false,false,-1).start());
+ }
  void start(){
   if(a.checkup!=null&&!a.checkup.finished){a.toast("检测正在结束，请稍候");return;}
   a.checkup=this;
   ScrollView scroll=new ScrollView(a);LinearLayout l=a.box(null,false,a.white,18);scroll.addView(l);
   display=a.txt(l,"准备中…",15,a.navy,false);display.setTextIsSelectable(true);
-  dialog=new AlertDialog.Builder(a).setTitle(batch?"节点延迟排行":size>0?"上传与下载":cell?"出门预检":"网络体检").setView(scroll).setNegativeButton("停止",null).create();
+  dialog=new AlertDialog.Builder(a).setTitle(size<0?"出口信息":batch?"节点延迟排行":size>0?"上传与下载":cell?"出门预检":"网络体检").setView(scroll).setNegativeButton("停止",null).create();
   dialog.setOnDismissListener(d->cancel());dialog.show();
   worker=new Thread(this::run,"suilian-test");worker.start();
   a.h.postDelayed(timeout,batch?300000:90000);
@@ -114,6 +117,21 @@ class Checkup {
     probe.proxy=Config.parse(v);probe.http=yes(a,Config.protocol(key));
    }
    probe.check();
+   if(size<0){
+    String saved=get(a,key);
+    String body=probe.request("ipinfo.io","/json",0,8192);
+    if(probe.code!=200)throw new Probe.Failure("查询服务暂不可用 · "+probe.code);
+    JSONObject info=new JSONObject(body);
+    String country=info.optString("country"),ip=info.optString("ip");
+    if(!country.matches("[A-Z]{2}")||!InetAddresses.isNumericAddress(ip))throw new Probe.Failure("未返回完整出口信息");
+    String label=new Locale("",country).getDisplayCountry(Locale.CHINA)+" · "+info.optString("city").replaceAll("[\\p{C}]","");
+    if(label.length()>70)label=label.substring(0,70);
+    say(label+"\\n出口 IP  "+ip+"\\n"+info.optString("org","未提供运营商"));
+    if(!probe.stopped&&saved.equals(get(a,key))){
+     p(a).edit().putString("label_"+key,label).apply();say("已更新显示名称，线路未切换");
+     a.runOnUiThread(()->{if(!a.isDestroyed())a.draw();});
+    }return;
+   }
    try{
     String ip=probe.request("api.ipify.org","/",0,128);
     if(probe.code==200&&InetAddresses.isNumericAddress(ip))say("出口 IP  "+ip);

@@ -39,6 +39,21 @@ class Refresh {
   }
   return stats(a.getOrDefault("total",0L),a.getOrDefault("upload",0L),a.getOrDefault("download",0L),a.getOrDefault("expire",0L));
  }
+ static JSONArray validate(Context c,File tmp)throws Exception{
+  String y="log-level: silent\nexternal-controller-unix: "+Config.q(tmp+"/api.sock")+"\nproxy-providers:\n  Check:\n    type: file\n    path: ./new.yaml\nrules:\n  - MATCH,REJECT\n";
+  Files.write(new File(tmp,"config.yaml").toPath(),y.getBytes("UTF-8"));
+  Process process=new ProcessBuilder(c.getApplicationInfo().nativeLibraryDir+"/libmihomo.so","-d",tmp.toString()).redirectErrorStream(true).redirectOutput(new File("/dev/null")).start();
+  try{
+   for(int i=0;i<60&&process.isAlive();i++){
+    Thread.sleep(120);
+    try{
+     JSONArray list=Tunnel.request(tmp,"GET","/providers/proxies/Check").getJSONArray("proxies");
+     if(list.length()>0){JSONArray names=new JSONArray();for(int j=0;j<list.length();j++)names.put(list.getJSONObject(j).getString("name"));return names;}
+    }catch(Exception wait){}
+   }
+   throw new IOException();
+  }finally{process.destroyForcibly();process.waitFor();}
+ }
  static int fetch(Context c,String k)throws Exception{
   File tmp=null;Process proc=null;
   String url=Watch.get(c,k);
@@ -53,7 +68,8 @@ class Refresh {
    }else{
     if(!Tunnel.line.isEmpty())throw new IOException();
     tmp=Files.createTempDirectory(c.getCacheDir().toPath(),"sl").toFile();
-    quota=stats(download(url,new File(tmp,"new.yaml")));
+    if(k.startsWith("subfile"))Files.copy(new File(c.getFilesDir(),Config.cache(k)).toPath(),new File(tmp,"new.yaml").toPath());
+    else quota=stats(download(url,new File(tmp,"new.yaml")));
     String y="log-level: silent\nexternal-controller-unix: "+Config.q(tmp+"/api.sock")+"\nproxy-providers:\n  Route"+n+":\n    type: file\n    path: ./new.yaml\nrules:\n  - MATCH,REJECT\n";
     Files.write(new File(tmp,"config.yaml").toPath(),y.getBytes("UTF-8"));
     proc=new ProcessBuilder(c.getApplicationInfo().nativeLibraryDir+"/libmihomo.so","-d",tmp.toString()).redirectErrorStream(true).redirectOutput(new File("/dev/null")).start();

@@ -4,9 +4,13 @@
 
 ## 当前基线
 
-- 随连 1.1.0 Beta，versionCode 12，包名 app.suilian.mobile。原生 Java、C/JNI 和 PowerShell 构建，无 Gradle。入口为 AndroidManifest.xml。
+- 随连 1.2.0 Beta，versionCode 13，包名 app.suilian.mobile。原生 Java、C/JNI 和 PowerShell 构建，无 Gradle。入口为 AndroidManifest.xml。
 - 原版本在一加 12、Android 16 上验证过家庭 Wi-Fi 识别、受信接入点无线调试恢复、固定主线和离线更新订阅。不同版本下的移动网络曾出现超时和切换出口，未证明长时间锁屏、重启和其他机型稳定。不要声称通过全机型测试。
 - 家庭自动化和跨线路切换相互独立。用户可以离家自动启动 VPN，同时固定单个节点。不要把个人网络名称、节点地址、订阅或密码变成默认值。
+
+## 1.2.0
+
+先读 docs/1.2.0.md。Imports / Sources 负责校验和导入，Scan / CodeReader 处理扫码，Routing 与 Config 分别负责分流设置和生成规则，Vault / Backup 负责换机。禁止自动读剪贴板或在日志里打印线路。导入和恢复时应停止 VPN。发布版与本地版需区分。
 
 ## 从哪里改
 
