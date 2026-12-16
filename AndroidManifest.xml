@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.suilian.mobile" android:versionCode="13" android:versionName="1.2.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.suilian.mobile" android:versionCode="14" android:versionName="1.3.0">
 <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -29,4 +29,4 @@
 <service android:name=".Tunnel" android:exported="true" android:permission="android.permission.BIND_VPN_SERVICE" android:foregroundServiceType="systemExempted">
 <intent-filter><action android:name="android.net.VpnService"/></intent-filter></service>
 <receiver android:name=".Boot" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
-</application></manifest>
+<receiver android:name=".DesktopCheck" android:exported="true" android:permission="android.permission.DUMP"/></application></manifest>

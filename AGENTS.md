@@ -1,10 +1,17 @@
 # 随连开发交接
 
+## 1.3.0 · Windows 随连助手
+
+电脑登录后在托盘等待已添加的手机。手机回家开启无线调试后，助手通过局域网发现新端口，自动重连并验证手机身份。手机「自动化」页分别显示调试开关和电脑上次验证时间。已配对不代表当前在线。
+
+安装 Windows x64 安装包后，按窗口里的两步添加手机。安卓端是 ARM64 APK。首次设置及注意事项见 [使用说明](Windows/guide.txt)，构建及排查见 [Windows 说明](Windows/README.md)。自动重连需要有效配对、手机调试已开启和可互通的网络。只在可信家庭网络使用。
+
+
 请先阅读 README.md、使用说明.md 和 docs/构建与测试.md。用中文与维护者沟通。先看 git status，再核实当前版本。不要把历史测试结论当成当前设备状态。
 
 ## 当前基线
 
-- 随连 1.2.0 Beta，versionCode 13，包名 app.suilian.mobile。原生 Java、C/JNI 和 PowerShell 构建，无 Gradle。入口为 AndroidManifest.xml。
+- 随连 1.3.0，versionCode 14，包名 app.suilian.mobile。原生 Java、C/JNI 和 PowerShell 构建，无 Gradle。入口为 AndroidManifest.xml。
 - 原版本在一加 12、Android 16 上验证过家庭 Wi-Fi 识别、受信接入点无线调试恢复、固定主线和离线更新订阅。不同版本下的移动网络曾出现超时和切换出口，未证明长时间锁屏、重启和其他机型稳定。不要声称通过全机型测试。
 - 家庭自动化和跨线路切换相互独立。用户可以离家自动启动 VPN，同时固定单个节点。不要把个人网络名称、节点地址、订阅或密码变成默认值。
 

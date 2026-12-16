@@ -36,3 +36,10 @@ local.properties
 *.tmp
 *.json
 *.local.*
+/Windows/build/
+/Windows/dist/
+/Windows/platform-tools/
+/Windows/output/
+/Windows/*.spec
+/Windows/*.ico
+/Windows/__pycache__/

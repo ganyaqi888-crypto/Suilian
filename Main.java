@@ -22,7 +22,7 @@ public class Main extends Activity{
  public void onDestroy(){if(checkup!=null)checkup.cancel();super.onDestroy();}
  int tab;
  LinearLayout page;
- TextView status,detail;
+ TextView status,detail,desktopCheck;
  Handler h=new Handler(Looper.getMainLooper());
  int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
@@ -160,12 +160,12 @@ public class Main extends Activity{
  }
  Runnable tick=new Runnable(){public void run(){
   if(status!=null){Net n=new Net(Main.this);status.setText(n.ss.isEmpty()?n.state:n.ss);detail.setText(n.state+"   ·   "+(live?"监听中":"自动化暂停")+"\n"+(Tunnel.live?"内核运行中 · "+Tunnel.line+" · "+Tunnel.count+" 条":Tunnel.line.isEmpty()?"随连 VPN 未运行":Tunnel.line));}
-  h.postDelayed(this,2500);
+  if(desktopCheck!=null)desktopCheck.setText(DesktopCheck.summary(Main.this)); h.postDelayed(this,2500);
  }};
  public void onResume(){super.onResume();draw();h.post(tick);}
  public void onPause(){h.removeCallbacks(tick);super.onPause();}
  void draw(){
-  status=detail=null;
+  desktopCheck=status=detail=null;
   LinearLayout root=box(null,false,bg,0);root.setFitsSystemWindows(true);
   LinearLayout bar=box(root,true,bg,14);
   txt(bar,"随连   /   "+new String[]{"网络概览","我的线路","场景规则","运行记录"}[tab],21,navy,true);
@@ -245,7 +245,7 @@ public class Main extends Activity{
    LinearLayout l=card("家庭 WiFi","按名称匹配代理规则，同名热点也会停用代理。");
    for(String ss:set(this,"homes"))btn(l,ss+"   ×",false,()->confirm("移除网络？",ss,()->{Set<String> s=set(this,"homes");s.remove(ss);Set<String> tr=set(this,"trusted");tr.removeIf(x->x.startsWith(ss+"\n"));p(this).edit().putStringSet("homes",s).putStringSet("trusted",tr).apply();sync();}));
    btn(l,"添加当前 WiFi",true,()->home(n.ss));btn(l,"手动输入名称",false,()->input("wifi"));
-   LinearLayout d=card("无线调试   ·   "+(adbOn(this)?"开":"关"),(adbCan(this)?"已授权":"缺少 WRITE_SECURE_SETTINGS 授权")+"\n信任的接入点  "+set(this,"trusted").size()+" 个。仅在指定家庭 WiFi 和接入点同时匹配时打开，离开时关闭。");
+   LinearLayout d=card("无线调试",""); desktopCheck=txt(d,DesktopCheck.summary(this),14,mute,false);
    btn(d,"信任当前接入点",false,()->{if(n.ap.isEmpty()||!n.state.equals(HOME)){toast("请先添加当前加密家庭 WiFi");return;}confirm("信任当前接入点？",n.ap,()->{Set<String>s=set(this,"trusted");s.add(n.ap);p(this).edit().putStringSet("trusted",s).apply();sync();});});
    btn(d,yes(this,"debug")?"停用调试规则":"启用调试规则",true,()->{if(!yes(this,"debug")&&(!adbCan(this)||!set(this,"trusted").contains(n.ap))){toast("请检查系统授权和信任列表");return;}save("debug",!yes(this,"debug"));sync();});
    btn(d,"清空信任并停用规则",false,()->{p(this).edit().remove("trusted").putBoolean("debug",false).apply();sync();});
@@ -254,7 +254,7 @@ public class Main extends Activity{
    btn(d,"申请定位和通知",false,()->requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION","android.permission.ACCESS_COARSE_LOCATION","android.permission.POST_NOTIFICATIONS"},5));
    btn(d,"打开系统设置",false,this::settings);btn(d,"授权 VPN",false,this::consent);
    card("最近活动",get(this,"log").isEmpty()?"暂无记录":get(this,"log"));
-   card("随连  1.2.0   ·   ARM64","ZXing 3.5.3 · Apache 2.0\nMihomo  v1.19.35  ·  GPL-3.0\ngithub.com/MetaCubeX/mihomo\n配置保存在本机应用私有目录。");
+   card("随连  1.3.0   ·   ARM64","ZXing 3.5.3 · Apache 2.0\nMihomo  v1.19.35  ·  GPL-3.0\ngithub.com/MetaCubeX/mihomo\n配置保存在本机应用私有目录。");
   }
   setContentView(root);
  }
