@@ -2,11 +2,11 @@
 
 **回家让路由器接手，出门让手机接上。坐到电脑前，已配对的手机也能自动连回来。**
 
-[第一次使用，跟着安装教程走](docs/quickstart.md) · [1.3.1 安卓版下载](https://github.com/ganyaqi888-crypto/Suilian/releases/tag/v1.3.1) · [1.3.0 全部下载](https://github.com/ganyaqi888-crypto/Suilian/releases/tag/v1.3.0) · [反馈问题](https://github.com/ganyaqi888-crypto/Suilian/issues)
+[第一次使用，跟着安装教程走](docs/quickstart.md) · [1.3.2 安卓版下载](https://github.com/ganyaqi888-crypto/Suilian/releases/tag/v1.3.2) · [1.3.0 全部下载](https://github.com/ganyaqi888-crypto/Suilian/releases/tag/v1.3.0) · [反馈问题](https://github.com/ganyaqi888-crypto/Suilian/issues)
 
 | 你想做什么 | 下载 | 适用设备 |
 | --- | --- | --- |
-| 出门开 VPN，回家停 VPN，按家庭网络管理无线调试 | [安卓安装包 APK 1.3.1](https://github.com/ganyaqi888-crypto/Suilian/releases/download/v1.3.1/Suilian-1.3.1-arm64.apk) | Android 12 及以上，ARM64 |
+| 出门开 VPN，回家停 VPN，按家庭网络管理无线调试 | [安卓安装包 APK 1.3.2](https://github.com/ganyaqi888-crypto/Suilian/releases/download/v1.3.2/Suilian-1.3.2-arm64.apk) | Android 12 及以上，ARM64 |
 | 电脑自动发现和重连已添加的手机 | [Windows 安装包 EXE](https://github.com/ganyaqi888-crypto/Suilian/releases/download/v1.3.0/SuilianDesk-1.3.0-x64-Setup.exe) | Windows 10 / 11，x64 |
 | 发给朋友，离线照着操作 | [中文纯文字教程 TXT](https://github.com/ganyaqi888-crypto/Suilian/releases/download/v1.3.0/Suilian-1.3.0-Guide.txt) | 手机和电脑都能看 |
 
@@ -28,6 +28,8 @@
 可扫码、选相册图片或主动粘贴订阅，支持静态代理、按地区筛选、延迟优先、固定节点、故障换线和应用直连。首页可做出门预检。想固定出口时，关掉跨线路自动切换，再固定具体节点。节点不可用时需手动处理。服务商仍可能调整出口 IP。
 
 1.3.1 的线路复查不再只做启动后的十几秒：连接成功后常驻复查，失败按 20/40/60 秒退避；连续 4 次不可用且距上次重建满 3 分钟，自动重建隧道。首页会显示「线路可用」或「线路不可用 · 自动重试中」。静态线路健康检查改为 300 秒，减少触发服务商限流（HTTP 429）的机会。
+
+1.3.2 修复无线调试被误关闭：网络「等待网络识别」时不再改动无线调试开关；只有确认外出才关，只有确认在家且受信任才开；在家每 60 秒自检，发现被关会自动重开。读取 Wi-Fi 名称需要位置权限，权限被系统收回会被识别为等待网络——1.3.2 不再因此关掉无线调试。
 
 [详细使用说明](使用说明.md) · [导入、分流和换机](docs/1.2.0.md) · [项目介绍](项目介绍.md)
 

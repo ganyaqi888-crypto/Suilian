@@ -56,16 +56,22 @@ public class Watch extends Service{
  Handler h=new Handler(Looper.getMainLooper());
  String seen="";
  Runnable later=()->check();
- Runnable apply=()->{
-  Net n=new Net(this);
-  if(!seen.equals(key(n))){check();return;}
-  boolean home=n.state.equals(HOME);
-  if(yes(this,"debug")&&adbCan(this)){
-   boolean allow=home&&!n.ap.isEmpty()&&set(this,"trusted").contains(n.ap);
+  Runnable apply=()->{
+   Net n=new Net(this);
+   if(!seen.equals(key(n))){check();return;}
+   boolean home=n.state.equals(HOME);
+   syncDebug(n);
+   if(!WAIT.equals(n.state)&&yes(this,"auto")&&!set(this,"homes").isEmpty())vpn(this,!home);
+  };
+  void syncDebug(Net n){
+   if(!yes(this,"debug")||!adbCan(this))return;
+   boolean allow;
+   if(HOME.equals(n.state)){if(n.ap.isEmpty()||!set(this,"trusted").contains(n.ap))return;allow=true;}
+   else if(AWAY.equals(n.state))allow=false;
+   else return;
    try{if(allow!=adbOn(this)){Settings.Global.putInt(getContentResolver(),"adb_wifi_enabled",allow?1:0);log(this,"无线调试"+(adbOn(this)?"已开启":"已关闭"));}}catch(Exception e){log(this,"系统拒绝切换调试");}
   }
-  if(!WAIT.equals(n.state)&&yes(this,"auto")&&!set(this,"homes").isEmpty())vpn(this,!home);
- };
+  final Runnable tick=new Runnable(){public void run(){if(live)syncDebug(new Net(Watch.this));h.postDelayed(this,60000);}};
  String key(Net n){return n.state+"|"+n.ss+"|"+n.ap;}
  void check(){
   Net n=new Net(this);String k=key(n);
@@ -82,14 +88,15 @@ public class Watch extends Service{
   public void onCapabilitiesChanged(Network n,NetworkCapabilities c){check();}
  };
  BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){edge();}};
- public void onCreate(){
-  super.onCreate();startForeground(11,notification(this,"自动化","正在识别网络"));live=true;
-  cm=getSystemService(ConnectivityManager.class);
-  cm.registerNetworkCallback(new NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build(),cb,h);
-  IntentFilter f=new IntentFilter(WifiManager.NETWORK_STATE_CHANGED_ACTION);
-  for(String a:new String[]{WifiManager.WIFI_STATE_CHANGED_ACTION,Intent.ACTION_USER_PRESENT,Intent.ACTION_SCREEN_ON,android.location.LocationManager.MODE_CHANGED_ACTION})f.addAction(a);
-  registerReceiver(receiver,f,Context.RECEIVER_NOT_EXPORTED);
- }
+  public void onCreate(){
+   super.onCreate();startForeground(11,notification(this,"自动化","正在识别网络"));live=true;
+   cm=getSystemService(ConnectivityManager.class);
+   cm.registerNetworkCallback(new NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build(),cb,h);
+   IntentFilter f=new IntentFilter(WifiManager.NETWORK_STATE_CHANGED_ACTION);
+   for(String a:new String[]{WifiManager.WIFI_STATE_CHANGED_ACTION,Intent.ACTION_USER_PRESENT,Intent.ACTION_SCREEN_ON,android.location.LocationManager.MODE_CHANGED_ACTION})f.addAction(a);
+   registerReceiver(receiver,f,Context.RECEIVER_NOT_EXPORTED);
+   h.postDelayed(tick,60000);
+  }
  public int onStartCommand(Intent i,int flags,int id){if(!yes(this,"on")){stopSelf();return START_NOT_STICKY;}seen="";edge();return START_STICKY;}
  public void onDestroy(){live=false;cm.unregisterNetworkCallback(cb);unregisterReceiver(receiver);h.removeCallbacksAndMessages(null);super.onDestroy();}
  public IBinder onBind(Intent i){return null;}
