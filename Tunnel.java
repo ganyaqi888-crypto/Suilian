@@ -20,6 +20,21 @@ public class Tunnel extends VpnService{
  File config;
  Handler h=new Handler(Looper.getMainLooper());
  boolean pending;
+ static volatile String health="";
+ static volatile boolean lineOk=true;
+ static volatile long rebuiltAt;
+ volatile boolean kicked;
+ final Object wakeLock=new Object();
+ final Runnable kickRunnable=()->{kicked=true;synchronized(wakeLock){wakeLock.notifyAll();}};
+ void kick(long delay){h.removeCallbacks(kickRunnable);h.postDelayed(kickRunnable,delay);}
+ ConnectivityManager.NetworkCallback netCb=new ConnectivityManager.NetworkCallback(){
+  public void onAvailable(Network n){kick(4000);}
+  public void onCapabilitiesChanged(Network n,NetworkCapabilities c){kick(4000);}
+ };
+ public void onCreate(){
+  super.onCreate();
+  try{getSystemService(ConnectivityManager.class).registerNetworkCallback(new NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build(),netCb,h);}catch(Exception ignored){}
+ }
  public int onStartCommand(Intent i,int flags,int id){
   active=this;if(pending||pid>0)return START_NOT_STICKY;
   startForeground(12,Watch.notification(this,"VPN","正在建立隧道"));
@@ -85,13 +100,26 @@ public class Tunnel extends VpnService{
     for(int j=0;j<40&&pid==child;j++){
      try{Thread.sleep(600);String s=inspect(this);if(pid!=child)return;
       if(j<4)continue;
-      live=true;line=s;new Thread(()->report(child,false)).start();Watch.log(this,"内核运行中，待测 · "+s);
-      startForeground(12,Watch.notification(this,"VPN",s));
+      live=true;line=s;health="";lineOk=true;new Thread(()->report(child,false)).start();Watch.log(this,"内核运行中，待测 · "+s);
+      show(child);
       for(int wait:new int[]{5500,10000,15000,25000}){
        Thread.sleep(wait); if(pid!=child)return;
-       try{if(wait<=15000)report(child,wait==5500);String selected=inspect(this);if(!line.equals(selected)){line=selected;startForeground(12,Watch.notification(this,"VPN",line));}
+       try{if(wait<=15000)report(child,wait==5500);String selected=inspect(this);if(!line.equals(selected))line=selected;show(child);
         Watch.log(this,"线路复查 · "+(line.startsWith("订阅")?"订阅":line)+" · "+count+" 条");
        }catch(Exception skip){}
+      }
+      int fails=0;long next=20000;
+      while(pid==child){
+       synchronized(wakeLock){if(!kicked)try{wakeLock.wait(next);}catch(InterruptedException stop){return;}kicked=false;}
+       if(pid!=child)return;
+       boolean was=lineOk;
+       try{report(child,false);String selected=inspect(this);if(!line.equals(selected))line=selected;show(child);}catch(Exception skip){}
+       if(pid!=child)return;
+       if(lineOk){if(!was)Watch.log(this,"线路恢复 · "+health);fails=0;next=20000;}
+       else{
+        fails++;if(was)Watch.log(this,"线路不可用 · "+health);next=Math.min(60000,20000L*fails);
+        if(fails>=4&&System.currentTimeMillis()-rebuiltAt>=180000){rebuiltAt=System.currentTimeMillis();Watch.log(this,"线路长时间不可用 · 重建隧道");h.post(()->relaunch());return;}
+       }
       }
       return;
      }catch(Exception ignored){}
@@ -117,10 +145,11 @@ public class Tunnel extends VpnService{
  void report(int child,boolean retry){
   try{
    java.util.ArrayList<String> keys=Config.keys(this);
+   boolean any=false;
+   String pin=Watch.get(this,"pin");
    for(int i=0;i<keys.size()&&pid==child;i++){
     JSONObject provider=api("/providers/proxies/Route"+(i+1));JSONArray list=provider.getJSONArray("proxies");
     String key=keys.get(i);
-    String pin=Watch.get(this,"pin");
     if(key.startsWith("sub")&&list.length()>0){
      JSONObject info=provider.optJSONObject("subscriptionInfo");
      long modified=new File(getFilesDir(),Config.cache(key)).lastModified();
@@ -145,11 +174,14 @@ public class Tunnel extends VpnService{
     }
     if(pid!=child)return;
     if(!pin.isEmpty()&&key.startsWith("sub"))continue;
-    if(!pin.isEmpty()&&done>0&&ok==0){
+    boolean bad=!pin.isEmpty()&&done>0&&ok==0;
+    if(bad){
      Watch.log(this,"固定线路检测失败，未切换");
      startForeground(12,Watch.notification(this,"VPN","固定线路检测失败，未切换"));
     }
     Watch.log(this,"线路 "+(i+1)+" · 可用 "+ok+" / 已测 "+done+" / 共 "+list.length());
+    if(ok>0)any=true;
+    if(!pin.isEmpty()){lineOk=ok>0;health=ok>0?"线路可用 "+ok+"/"+done:"线路不可用 · 自动重试中";}
     if(i==0&&retry&&!keys.get(i).startsWith("sub")&&ok==0){
      new Thread(()->{
       try{if(pid!=child)return;
@@ -159,7 +191,17 @@ public class Tunnel extends VpnService{
      }).start();
     }
    }
+   if(pid==child&&pin.isEmpty()){lineOk=any;health=any?"线路可用":"线路不可用 · 自动重试中";}
   }catch(Exception ignored){}
+ }
+ void show(int child){if(pid!=child)return;try{startForeground(12,Watch.notification(this,"VPN",line+(health.isEmpty()?"":" · "+health)));}catch(Exception ignored){}}
+ void relaunch(){
+  if(active!=this)return;
+  int child=pid;pid=0;live=false;line="";health="";count=0;
+  if(child>0)try{Os.kill(child,OsConstants.SIGKILL);}catch(Exception ignored){}
+  if(config!=null)config.delete();
+  pending=false;kicked=false;
+  try{onStartCommand(new Intent(this,Tunnel.class),0,1);}catch(Exception e){Watch.log(this,"重建失败 · "+e.getClass().getSimpleName());stopSelf();}
  }
  static String inspect(Context c)throws Exception{
    JSONObject o=api("/proxies/Auto");String now=o.getString("now");
@@ -169,11 +211,12 @@ public class Tunnel extends VpnService{
  public void onRevoke(){stopSelf();}
  public void shutdown(){
   if(active!=this)return; active=null;
-  int child=pid;pid=0;live=false;line="";count=0;
+  int child=pid;pid=0;live=false;line="";health="";lineOk=true;count=0;
+  kicked=true;synchronized(wakeLock){wakeLock.notifyAll();}
   if(child>0)try{Os.kill(child,OsConstants.SIGKILL);}catch(Exception ignored){}
   if(config!=null)config.delete();
   Watch.log(this,"随连 VPN 已停止");
  }
- public void onDestroy(){shutdown();super.onDestroy();
+ public void onDestroy(){try{getSystemService(ConnectivityManager.class).unregisterNetworkCallback(netCb);}catch(Exception ignored){}shutdown();super.onDestroy();
  }
 }

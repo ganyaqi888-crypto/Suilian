@@ -159,7 +159,7 @@ public class Main extends Activity{
   draw();incoming(getIntent());
  }
  Runnable tick=new Runnable(){public void run(){
-  if(status!=null){Net n=new Net(Main.this);status.setText(n.ss.isEmpty()?n.state:n.ss);detail.setText(n.state+"   ·   "+(live?"监听中":"自动化暂停")+"\n"+(Tunnel.live?"内核运行中 · "+Tunnel.line+" · "+Tunnel.count+" 条":Tunnel.line.isEmpty()?"随连 VPN 未运行":Tunnel.line));}
+   if(status!=null){Net n=new Net(Main.this);status.setText(n.ss.isEmpty()?n.state:n.ss);detail.setText(n.state+"   ·   "+(live?"监听中":"自动化暂停")+"\n"+(Tunnel.live?"内核运行中 · "+Tunnel.line+" · "+Tunnel.count+" 条"+(Tunnel.health.isEmpty()?"":" · "+Tunnel.health):Tunnel.line.isEmpty()?"随连 VPN 未运行":Tunnel.line));}
   if(desktopCheck!=null)desktopCheck.setText(DesktopCheck.summary(Main.this)); h.postDelayed(this,2500);
  }};
  public void onResume(){super.onResume();draw();h.post(tick);}
@@ -177,7 +177,7 @@ public class Main extends Activity{
   if(tab==0){
    LinearLayout head=box(page,false,navy,20);txt(head,"●   当前连接",13,0xff76eed1,true);
    status=txt(head,n.ss.isEmpty()?n.state:n.ss,27,white,true);
-   detail=txt(head,n.state+"   ·   "+(live?"监听中":"自动化暂停")+"\n"+(Tunnel.live?"内核运行中 · "+Tunnel.line:"随连 VPN 未运行"),15,0xffcbe4ef,false);
+   detail=txt(head,n.state+"   ·   "+(live?"监听中":"自动化暂停")+"\n"+(Tunnel.live?"内核运行中 · "+Tunnel.line+(Tunnel.health.isEmpty()?"":" · "+Tunnel.health):"随连 VPN 未运行"),15,0xffcbe4ef,false);
    LinearLayout row=box(head,true,navy,0);
    btn(row,"连接",true,()->{if(VpnService.prepare(this)!=null)consent();else vpn(this,true);});
    btn(row,"断开",false,()->vpn(this,false));
@@ -254,7 +254,7 @@ public class Main extends Activity{
    btn(d,"申请定位和通知",false,()->requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION","android.permission.ACCESS_COARSE_LOCATION","android.permission.POST_NOTIFICATIONS"},5));
    btn(d,"打开系统设置",false,this::settings);btn(d,"授权 VPN",false,this::consent);
    card("最近活动",get(this,"log").isEmpty()?"暂无记录":get(this,"log"));
-   card("随连  1.3.0   ·   ARM64","ZXing 3.5.3 · Apache 2.0\nMihomo  v1.19.35  ·  GPL-3.0\ngithub.com/MetaCubeX/mihomo\n配置保存在本机应用私有目录。");
+   card("随连  1.3.1   ·   ARM64","ZXing 3.5.3 · Apache 2.0\nMihomo  v1.19.35  ·  GPL-3.0\ngithub.com/MetaCubeX/mihomo\n配置保存在本机应用私有目录。");
   }
   setContentView(root);
  }

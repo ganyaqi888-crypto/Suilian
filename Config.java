@@ -73,7 +73,7 @@ class Config{
     y+="    type: inline\n    payload:\n      - name: Static"+i+"\n        type: "+(Watch.yes(c,protocol(k))?"http":"socks5")+"\n        ip-version: ipv4-prefer\n        server: "+q(a[0])+"\n        port: "+Integer.parseInt(a[1])+"\n";
     if(a.length==4)y+="        username: "+q(a[2])+"\n        password: "+q(a[3])+"\n";
    }
-   if(pin.isEmpty()||(!sub&&pin.equals(k)))y+="    health-check:\n      enable: true\n      lazy: "+sub+"\n      url: "+test+"\n      interval: "+(sub?600:120)+"\n      timeout: 5000\n";
+   if(pin.isEmpty()||(!sub&&pin.equals(k)))y+="    health-check:\n      enable: true\n      lazy: "+sub+"\n      url: "+test+"\n      interval: "+(sub?600:300)+"\n      timeout: 5000\n";
   }
   if(regional){
    String policy=Watch.yes(c,"fast")?"url-test":"fallback";

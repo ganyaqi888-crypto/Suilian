@@ -33,7 +33,7 @@ async function run(){
  exec(exe,['-d',process.cwd(),'-f',path.resolve('raw.yaml'),'-t'])
  console.log('syntax passed '+i)
  if(i>=4){assert(y.includes('Route9'));y=y.replace(/(name: Static3[\s\S]*?port: )\d+/,(_,pre)=>pre+third)}
- y=y.replace('external-controller-unix: "./api.sock"','external-controller: 127.0.0.1:'+api).replace('tun:\n  enable: true','tun:\n  enable: false').replace('dns:\n  use-hosts: true\n  enable: true','dns:\n  enable: false').replace(/    type: http\n    url: "https:\/\/example.invalid\/sub"\n    path: .+/g, '    type: file\n    path: ./reserve.yaml').replaceAll('https://www.gstatic.com/generate_204','http://check.invalid/test').replaceAll('interval: 120','interval: 2').replaceAll('interval: 600','interval: 2')
+ y=y.replace('external-controller-unix: "./api.sock"','external-controller: 127.0.0.1:'+api).replace('tun:\n  enable: true','tun:\n  enable: false').replace('dns:\n  use-hosts: true\n  enable: true','dns:\n  enable: false').replace(/    type: http\n    url: "https:\/\/example.invalid\/sub"\n    path: .+/g, '    type: file\n    path: ./reserve.yaml').replaceAll('https://www.gstatic.com/generate_204','http://check.invalid/test').replaceAll('interval: 120','interval: 2').replaceAll('interval: 300','interval: 2').replaceAll('interval: 600','interval: 2')
  fs.writeFileSync('test'+i+'.yaml','port: '+port+'\n'+y)
  }
  for(const i of [4,5,6,7,8,9]){
