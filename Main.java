@@ -254,7 +254,7 @@ public class Main extends Activity{
    btn(d,"申请定位和通知",false,()->requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION","android.permission.ACCESS_COARSE_LOCATION","android.permission.POST_NOTIFICATIONS"},5));
    btn(d,"打开系统设置",false,this::settings);btn(d,"授权 VPN",false,this::consent);
    card("最近活动",get(this,"log").isEmpty()?"暂无记录":get(this,"log"));
- card("随连  1.3.2   ·   ARM64","ZXing 3.5.3 · Apache 2.0\nMihomo  v1.19.35  ·  GPL-3.0\ngithub.com/MetaCubeX/mihomo\n配置保存在本机应用私有目录。");
+ card("随连  1.3.3   ·   ARM64","ZXing 3.5.3 · Apache 2.0\nMihomo  v1.19.35  ·  GPL-3.0\ngithub.com/MetaCubeX/mihomo\n配置保存在本机应用私有目录。");
   }
   setContentView(root);
  }

@@ -99,7 +99,6 @@ public class Tunnel extends VpnService{
    new Thread(()->{
     for(int j=0;j<40&&pid==child;j++){
      try{Thread.sleep(600);String s=inspect(this);if(pid!=child)return;
-      if(j<4)continue;
       live=true;line=s;health="";lineOk=true;new Thread(()->report(child,false)).start();Watch.log(this,"内核运行中，待测 · "+s);
       show(child);
       for(int wait:new int[]{5500,10000,15000,25000}){

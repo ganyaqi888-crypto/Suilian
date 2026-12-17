@@ -1,5 +1,9 @@
 # 随连开发交接
 
+## 1.3.3 · 离家更快连上
+
+Watch 确认「外出网络」后的等待从 5 秒缩到 1.5 秒（家庭网络 1.3 秒、等待网络识别仍 5 秒）。Tunnel 启动后的内核探测不再强制 skip 前 4 次（原 `if(j<4)continue` 要等 3 秒），内核 API 一旦可用就进入「内核运行中」并开始复查。一加 12（Android 16）实测：从「外出网络」到「内核运行中」由约 8.3 秒降到约 2.2–2.5 秒；出口仍为 61.124.10.25，网页正常。Windows 助手仍是 1.3.0，无需改动。
+
 ## 1.3.2 · 不再误关无线调试
 
 Watch 只有在确认「外出网络」时才关闭无线调试，只有确认在家且是受信任接入点时才打开；状态「等待网络识别」或在家但读不到 BSSID 时不再修改 adb_wifi_enabled。新增 60 秒定时器 tick，在家且受信任时若无线调试被关会自动重新打开。读取家宽 SSID/BSSID 依赖位置权限：小米 15 曾因定位权限被收回，SSID 读不到 → 状态等待 → 旧逻辑 5 秒后关了无线调试（adb_wifi_enabled=0）。1.3.2 已给小米 15 重新授予位置权限（adb pm grant ACCESS_FINE_LOCATION / ACCESS_COARSE_LOCATION）。
@@ -19,7 +23,7 @@ VPN 连接后由 Tunnel 常驻复查线路（20 秒起，连续失败按 20/40/6
 
 ## 当前基线
 
-- 随连 1.3.2，versionCode 16，包名 app.suilian.mobile。原生 Java、C/JNI 和 PowerShell 构建，无 Gradle。入口为 AndroidManifest.xml。1.3.1 及之后必须用原始发布签名（sha256 45ffb0f4…）签名，不能用开发签名的 .local/signer.p12。
+- 随连 1.3.3，versionCode 17，包名 app.suilian.mobile。原生 Java、C/JNI 和 PowerShell 构建，无 Gradle。入口为 AndroidManifest.xml。1.3.1 及之后必须用原始发布签名（sha256 45ffb0f4…）签名，不能用开发签名的 .local/signer.p12。
 - 原版本在一加 12、Android 16 上验证过家庭 Wi-Fi 识别、受信接入点无线调试恢复、固定主线和离线更新订阅。不同版本下的移动网络曾出现超时和切换出口，未证明长时间锁屏、重启和其他机型稳定。不要声称通过全机型测试。
 - 家庭自动化和跨线路切换相互独立。用户可以离家自动启动 VPN，同时固定单个节点。不要把个人网络名称、节点地址、订阅或密码变成默认值。
 

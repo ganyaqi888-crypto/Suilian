@@ -78,7 +78,7 @@ public class Watch extends Service{
   if(k.equals(seen))return;
   seen=k;h.removeCallbacks(apply);log(this,n.state);
   startForeground(11,notification(this,"自动化",n.state+" · 网络变化时检查"));
-  h.postDelayed(apply,HOME.equals(n.state)?1300:5000);
+  h.postDelayed(apply,HOME.equals(n.state)?1300:WAIT.equals(n.state)?5000:1500);
  }
  void edge(){check();h.removeCallbacks(later);for(int d:new int[]{1000,3000,8000,18000})h.postDelayed(later,d);}
  ConnectivityManager cm;
